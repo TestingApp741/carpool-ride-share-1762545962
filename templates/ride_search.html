@@ -1,0 +1,574 @@
+<header>
+  <h1>Search Available Rides</h1>
+</header>
+
+<main>
+  <section aria-labelledby="search-form-title">
+    <h2 id="search-form-title">Find a Ride</h2>
+    <form id="ride-search-form" novalidate autocomplete="off" aria-describedby="form-error" aria-live="polite">
+      <div class="form-group">
+        <label for="origin-input">Origin</label>
+        <input type="text" id="origin-input" name="origin" placeholder="Enter origin city or address" required aria-required="true" aria-describedby="origin-error" />
+        <span class="error-message" id="origin-error" role="alert" aria-live="assertive"></span>
+      </div>
+
+      <div class="form-group">
+        <label for="destination-input">Destination</label>
+        <input type="text" id="destination-input" name="destination" placeholder="Enter destination city or address" required aria-required="true" aria-describedby="destination-error" />
+        <span class="error-message" id="destination-error" role="alert" aria-live="assertive"></span>
+      </div>
+
+      <div class="form-group">
+        <label for="date-input">Date</label>
+        <input type="date" id="date-input" name="date" required aria-required="true" aria-describedby="date-error" />
+        <span class="error-message" id="date-error" role="alert" aria-live="assertive"></span>
+      </div>
+
+      <div class="form-group">
+        <label for="time-input">Time (optional)</label>
+        <input type="time" id="time-input" name="time" aria-describedby="time-error" />
+        <span class="error-message" id="time-error" role="alert" aria-live="assertive"></span>
+      </div>
+
+      <button type="submit" id="search-button" aria-label="Search for rides">Search</button>
+      <div id="form-error" class="form-error" role="alert" aria-live="assertive"></div>
+    </form>
+  </section>
+
+  <section id="results-section" aria-live="polite" aria-label="Search results" hidden>
+    <h2>Available Rides</h2>
+    <ul id="ride-results" role="list" tabindex="0" aria-label="List of available rides"></ul>
+    <nav id="pagination" aria-label="Pagination controls" hidden>
+      <button id="prev-page" aria-label="Previous page" disabled>Previous</button>
+      <span id="page-info" aria-live="polite"></span>
+      <button id="next-page" aria-label="Next page" disabled>Next</button>
+    </nav>
+  </section>
+
+  <section id="no-results" hidden>
+    <p>No rides found matching your criteria.</p>
+  </section>
+
+  <section id="error-message" class="error-message" role="alert" aria-live="assertive" hidden></section>
+</main>
+
+<style>
+  :root {
+    --color-primary: #2a7ae2;
+    --color-primary-dark: #1a5ac2;
+    --color-error: #d93025;
+    --color-background: #f9f9f9;
+    --color-text: #222;
+    --color-muted: #666;
+    --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen,
+      Ubuntu, Cantarell, "Open Sans", "Helvetica Neue", sans-serif;
+  }
+
+  body {
+    margin: 0;
+    font-family: var(--font-family);
+    background-color: var(--color-background);
+    color: var(--color-text);
+    line-height: 1.5;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  header {
+    background-color: var(--color-primary);
+    color: white;
+    padding: 1rem 1.5rem;
+    text-align: center;
+  }
+
+  main {
+    flex-grow: 1;
+    max-width: 600px;
+    margin: 1rem auto 2rem;
+    padding: 0 1rem;
+  }
+
+  h1, h2 {
+    margin-top: 0;
+  }
+
+  form {
+    background: white;
+    padding: 1rem 1.25rem;
+    border-radius: 6px;
+    box-shadow: 0 2px 6px rgb(0 0 0 / 0.1);
+  }
+
+  .form-group {
+    margin-bottom: 1rem;
+  }
+
+  label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 0.25rem;
+  }
+
+  input[type="text"],
+  input[type="date"],
+  input[type="time"] {
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+    font-size: 1rem;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    box-sizing: border-box;
+    transition: border-color 0.2s ease-in-out;
+  }
+
+  input[type="text"]:focus,
+  input[type="date"]:focus,
+  input[type="time"]:focus {
+    border-color: var(--color-primary);
+    outline: none;
+    box-shadow: 0 0 0 3px rgb(42 122 226 / 0.3);
+  }
+
+  .error-message {
+    color: var(--color-error);
+    font-size: 0.875rem;
+    margin-top: 0.25rem;
+    min-height: 1.25rem;
+  }
+
+  .form-error {
+    color: var(--color-error);
+    font-weight: 600;
+    margin-top: 0.5rem;
+  }
+
+  button[type="submit"] {
+    background-color: var(--color-primary);
+    color: white;
+    border: none;
+    padding: 0.75rem 1.25rem;
+    font-size: 1rem;
+    font-weight: 600;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background-color 0.2s ease-in-out;
+  }
+
+  button[type="submit"]:hover,
+  button[type="submit"]:focus {
+    background-color: var(--color-primary-dark);
+    outline: none;
+  }
+
+  button[disabled] {
+    background-color: #999;
+    cursor: not-allowed;
+  }
+
+  #results-section {
+    margin-top: 2rem;
+  }
+
+  #ride-results {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  #ride-results > li {
+    background: white;
+    border-radius: 6px;
+    padding: 1rem 1.25rem;
+    margin-bottom: 1rem;
+    box-shadow: 0 1px 4px rgb(0 0 0 / 0.1);
+    display: flex;
+    flex-direction: column;
+  }
+
+  #ride-results > li header {
+    font-weight: 700;
+    font-size: 1.1rem;
+    margin-bottom: 0.25rem;
+  }
+
+  #ride-results > li .details {
+    font-size: 0.9rem;
+    color: var(--color-muted);
+  }
+
+  #pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 1rem;
+    margin-top: 1rem;
+  }
+
+  #pagination button {
+    background-color: var(--color-primary);
+    color: white;
+    border: none;
+    padding: 0.5rem 1rem;
+    font-weight: 600;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background-color 0.2s ease-in-out;
+  }
+
+  #pagination button:disabled {
+    background-color: #999;
+    cursor: not-allowed;
+  }
+
+  #pagination button:hover:not(:disabled),
+  #pagination button:focus:not(:disabled) {
+    background-color: var(--color-primary-dark);
+    outline: none;
+  }
+
+  #page-info {
+    font-size: 0.9rem;
+    color: var(--color-text);
+  }
+
+  #no-results {
+    margin-top: 2rem;
+    font-style: italic;
+    color: var(--color-muted);
+  }
+
+  @media (max-width: 480px) {
+    main {
+      margin: 1rem 0.5rem 2rem;
+      padding: 0 0.5rem;
+    }
+  }
+</style>
+
+<script>
+  (() => {
+    'use strict';
+
+    // Utility: debounce function to limit rapid calls
+    function debounce(fn, delay) {
+      let timer = null;
+      return (...args) => {
+        clearTimeout(timer);
+        timer = setTimeout(() => fn(...args), delay);
+      };
+    }
+
+    // Validation patterns and helpers
+    const validationRules = {
+      origin: {
+        required: true,
+        minLength: 2,
+        maxLength: 100,
+      },
+      destination: {
+        required: true,
+        minLength: 2,
+        maxLength: 100,
+      },
+      date: {
+        required: true,
+      },
+      time: {
+        required: false,
+      },
+    };
+
+    // Elements
+    const form = document.getElementById('ride-search-form');
+    const originInput = document.getElementById('origin-input');
+    const destinationInput = document.getElementById('destination-input');
+    const dateInput = document.getElementById('date-input');
+    const timeInput = document.getElementById('time-input');
+    const formError = document.getElementById('form-error');
+
+    const resultsSection = document.getElementById('results-section');
+    const rideResultsList = document.getElementById('ride-results');
+    const noResultsSection = document.getElementById('no-results');
+    const errorMessageSection = document.getElementById('error-message');
+
+    const pagination = document.getElementById('pagination');
+    const prevPageBtn = document.getElementById('prev-page');
+    const nextPageBtn = document.getElementById('next-page');
+    const pageInfo = document.getElementById('page-info');
+
+    // State
+    let currentPage = 1;
+    const resultsPerPage = 5;
+    let totalResults = 0;
+    let lastSearchParams = null;
+
+    // Input validation helpers
+    function validateTextInput(value, { required, minLength, maxLength }) {
+      if (required && !value.trim()) return 'This field is required.';
+      if (value.length < minLength) return `Minimum length is ${minLength} characters.`;
+      if (value.length > maxLength) return `Maximum length is ${maxLength} characters.`;
+      return '';
+    }
+
+    function validateDateInput(value, { required }) {
+      if (required && !value) return 'Date is required.';
+      if (value) {
+        const today = new Date();
+        const inputDate = new Date(value + 'T00:00:00');
+        if (inputDate < new Date(today.toDateString())) {
+          return 'Date cannot be in the past.';
+        }
+      }
+      return '';
+    }
+
+    function validateTimeInput(value) {
+      if (!value) return '';
+      // Basic HH:mm format check (HTML5 input type=time enforces this)
+      const timePattern = /^([01]\d|2[0-3]):([0-5]\d)$/;
+      if (!timePattern.test(value)) return 'Invalid time format.';
+      return '';
+    }
+
+    // Show or clear error messages for inputs
+    function setInputError(inputElem, message) {
+      const errorElem = document.getElementById(inputElem.id + '-error');
+      if (message) {
+        errorElem.textContent = message;
+        inputElem.setAttribute('aria-invalid', 'true');
+      } else {
+        errorElem.textContent = '';
+        inputElem.removeAttribute('aria-invalid');
+      }
+    }
+
+    // Validate all inputs, return boolean
+    function validateForm() {
+      let valid = true;
+
+      // Origin
+      const originError = validateTextInput(originInput.value, validationRules.origin);
+      setInputError(originInput, originError);
+      if (originError) valid = false;
+
+      // Destination
+      const destinationError = validateTextInput(destinationInput.value, validationRules.destination);
+      setInputError(destinationInput, destinationError);
+      if (destinationError) valid = false;
+
+      // Date
+      const dateError = validateDateInput(dateInput.value, validationRules.date);
+      setInputError(dateInput, dateError);
+      if (dateError) valid = false;
+
+      // Time
+      const timeError = validateTimeInput(timeInput.value);
+      setInputError(timeInput, timeError);
+      if (timeError) valid = false;
+
+      return valid;
+    }
+
+    // Clear previous results and messages
+    function clearResults() {
+      rideResultsList.innerHTML = '';
+      resultsSection.hidden = true;
+      noResultsSection.hidden = true;
+      errorMessageSection.hidden = true;
+      pagination.hidden = true;
+      formError.textContent = '';
+    }
+
+    // Render ride results list
+    function renderResults(rides, page, perPage, total) {
+      rideResultsList.innerHTML = '';
+      if (!rides.length) {
+        noResultsSection.hidden = false;
+        resultsSection.hidden = true;
+        pagination.hidden = true;
+        return;
+      }
+      noResultsSection.hidden = true;
+      resultsSection.hidden = false;
+
+      rides.forEach(ride => {
+        const li = document.createElement('li');
+        li.tabIndex = 0;
+
+        const header = document.createElement('header');
+        header.textContent = `${ride.origin} → ${ride.destination}`;
+        li.appendChild(header);
+
+        const details = document.createElement('div');
+        details.className = 'details';
+
+        const dateTime = new Date(ride.date + 'T' + (ride.time || '00:00:00'));
+        const options = { year: 'numeric', month: 'short', day: 'numeric' };
+        const dateStr = dateTime.toLocaleDateString(undefined, options);
+        const timeStr = ride.time ? dateTime.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : 'Any time';
+
+        details.innerHTML = `
+          <p><strong>Date:</strong> ${dateStr}</p>
+          <p><strong>Time:</strong> ${timeStr}</p>
+          <p><strong>Seats Available:</strong> ${ride.seats_available}</p>
+          <p><strong>Price per Seat:</strong> $${ride.price_per_seat.toFixed(2)}</p>
+          <p><strong>Status:</strong> ${ride.status}</p>
+        `;
+        li.appendChild(details);
+
+        rideResultsList.appendChild(li);
+      });
+
+      // Pagination controls
+      totalResults = total;
+      currentPage = page;
+      updatePaginationControls();
+    }
+
+    // Update pagination buttons and info
+    function updatePaginationControls() {
+      const totalPages = Math.ceil(totalResults / resultsPerPage);
+      pagination.hidden = totalPages <= 1;
+
+      prevPageBtn.disabled = currentPage <= 1;
+      nextPageBtn.disabled = currentPage >= totalPages;
+
+      pageInfo.textContent = `Page ${currentPage} of ${totalPages}`;
+    }
+
+    // Fetch rides from backend API
+    async function fetchRides(params, page = 1) {
+      clearResults();
+      formError.textContent = '';
+      errorMessageSection.hidden = true;
+
+      // Compose query parameters
+      const query = new URLSearchParams({
+        origin: params.origin.trim(),
+        destination: params.destination.trim(),
+        date: params.date,
+        time: params.time || '',
+        page: page.toString(),
+        per_page: resultsPerPage.toString(),
+      });
+
+      try {
+        // Show loading state on search button
+        const searchButton = form.querySelector('button[type="submit"]');
+        searchButton.disabled = true;
+        searchButton.textContent = 'Searching...';
+
+        // Secure API call with authentication token from localStorage/sessionStorage
+        const token = localStorage.getItem('authToken') || sessionStorage.getItem('authToken');
+        if (!token) {
+          throw new Error('User is not authenticated. Please log in.');
+        }
+
+        const response = await fetch(`/api/rides/search?${query.toString()}`, {
+          method: 'GET',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Accept': 'application/json',
+          },
+        });
+
+        if (!response.ok) {
+          if (response.status === 401) {
+            throw new Error('Unauthorized access. Please log in again.');
+          }
+          const errorData = await response.json().catch(() => ({}));
+          throw new Error(errorData.message || 'Failed to fetch rides.');
+        }
+
+        const data = await response.json();
+
+        if (!Array.isArray(data.rides)) {
+          throw new Error('Malformed response from server.');
+        }
+
+        renderResults(data.rides, page, resultsPerPage, data.total || data.rides.length);
+        lastSearchParams = params;
+      } catch (err) {
+        errorMessageSection.textContent = err.message;
+        errorMessageSection.hidden = false;
+      } finally {
+        const searchButton = form.querySelector('button[type="submit"]');
+        searchButton.disabled = false;
+        searchButton.textContent = 'Search';
+      }
+    }
+
+    // Handle form submission
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      formError.textContent = '';
+      errorMessageSection.hidden = true;
+
+      if (!validateForm()) {
+        formError.textContent = 'Please fix the errors above before searching.';
+        return;
+      }
+
+      const searchParams = {
+        origin: originInput.value,
+        destination: destinationInput.value,
+        date: dateInput.value,
+        time: timeInput.value,
+      };
+
+      currentPage = 1;
+      fetchRides(searchParams, currentPage);
+    });
+
+    // Pagination button handlers
+    prevPageBtn.addEventListener('click', () => {
+      if (currentPage > 1 && lastSearchParams) {
+        fetchRides(lastSearchParams, currentPage - 1);
+      }
+    });
+
+    nextPageBtn.addEventListener('click', () => {
+      const totalPages = Math.ceil(totalResults / resultsPerPage);
+      if (currentPage < totalPages && lastSearchParams) {
+        fetchRides(lastSearchParams, currentPage + 1);
+      }
+    });
+
+    // Real-time validation on input fields with debounce
+    const debouncedValidate = debounce(() => {
+      validateForm();
+    }, 300);
+
+    [originInput, destinationInput, dateInput, timeInput].forEach(input => {
+      input.addEventListener('input', debouncedValidate);
+      input.addEventListener('blur', () => validateForm());
+    });
+
+    // Set minimum date for date input to today
+    function setMinDate() {
+      const today = new Date();
+      const yyyy = today.getFullYear();
+      const mm = String(today.getMonth() + 1).padStart(2, '0');
+      const dd = String(today.getDate()).padStart(2, '0');
+      dateInput.min = `${yyyy}-${mm}-${dd}`;
+    }
+
+    setMinDate();
+
+    // Accessibility: focus management on results update
+    function focusResults() {
+      if (!resultsSection.hidden) {
+        rideResultsList.focus();
+      }
+    }
+
+    // Observe changes to resultsSection to focus list
+    const observer = new MutationObserver(() => {
+      focusResults();
+    });
+
+    observer.observe(rideResultsList, { childList: true });
+
+  })();
+</script>

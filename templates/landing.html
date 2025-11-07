@@ -1,0 +1,538 @@
+<header>
+  <h1>Welcome to EcoRide Carpool</h1>
+  <p>Your smart, eco-friendly ride-sharing solution to save money and reduce your carbon footprint.</p>
+</header>
+
+<main>
+  <section id="auth-section" aria-label="User authentication">
+    <div id="form-container" role="tabpanel" aria-live="polite">
+      <nav aria-label="Authentication tabs">
+        <button id="login-tab" role="tab" aria-selected="true" aria-controls="login-panel" tabindex="0">Login</button>
+        <button id="register-tab" role="tab" aria-selected="false" aria-controls="register-panel" tabindex="-1">Register</button>
+      </nav>
+
+      <form id="login-panel" role="tabpanel" aria-hidden="false" aria-labelledby="login-tab" novalidate>
+        <fieldset>
+          <legend>Login to your account</legend>
+          <label for="login-email">Email address</label>
+          <input type="email" id="login-email" name="email" autocomplete="email" required aria-required="true" />
+          <span class="error-message" id="login-email-error" aria-live="assertive"></span>
+
+          <label for="login-password">Password</label>
+          <input type="password" id="login-password" name="password" autocomplete="current-password" required aria-required="true" minlength="8" />
+          <span class="error-message" id="login-password-error" aria-live="assertive"></span>
+
+          <button type="submit" id="login-submit">Log In</button>
+        </fieldset>
+      </form>
+
+      <form id="register-panel" role="tabpanel" aria-hidden="true" aria-labelledby="register-tab" novalidate>
+        <fieldset>
+          <legend>Create a new account</legend>
+          <label for="register-name">Full name</label>
+          <input type="text" id="register-name" name="name" autocomplete="name" required aria-required="true" minlength="2" maxlength="50" />
+          <span class="error-message" id="register-name-error" aria-live="assertive"></span>
+
+          <label for="register-email">Email address</label>
+          <input type="email" id="register-email" name="email" autocomplete="email" required aria-required="true" />
+          <span class="error-message" id="register-email-error" aria-live="assertive"></span>
+
+          <label for="register-password">Password</label>
+          <input type="password" id="register-password" name="password" autocomplete="new-password" required aria-required="true" minlength="8" />
+          <span class="error-message" id="register-password-error" aria-live="assertive"></span>
+
+          <label for="register-password-confirm">Confirm password</label>
+          <input type="password" id="register-password-confirm" name="password_confirm" autocomplete="new-password" required aria-required="true" minlength="8" />
+          <span class="error-message" id="register-password-confirm-error" aria-live="assertive"></span>
+
+          <div class="consent-container">
+            <input type="checkbox" id="gdpr-consent" name="gdpr_consent" required aria-required="true" />
+            <label for="gdpr-consent">I agree to the <a href="/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a> and consent to data processing.</label>
+            <span class="error-message" id="gdpr-consent-error" aria-live="assertive"></span>
+          </div>
+
+          <button type="submit" id="register-submit">Register</button>
+        </fieldset>
+      </form>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>© 2024 EcoRide Carpool. All rights reserved.</p>
+</footer>
+
+<style>
+  :root {
+    --primary-color: #2a9d8f;
+    --secondary-color: #264653;
+    --error-color: #e63946;
+    --background-color: #f0f4f8;
+    --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen,
+      Ubuntu, Cantarell, "Open Sans", "Helvetica Neue", sans-serif;
+    --border-radius: 6px;
+    --transition-speed: 0.3s;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    font-family: var(--font-family);
+    background-color: var(--background-color);
+    color: var(--secondary-color);
+    line-height: 1.5;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  header {
+    background-color: var(--primary-color);
+    color: white;
+    padding: 2rem 1rem;
+    text-align: center;
+  }
+
+  header h1 {
+    margin: 0 0 0.5rem;
+    font-size: 2rem;
+    font-weight: 700;
+  }
+
+  header p {
+    margin: 0;
+    font-size: 1.125rem;
+    max-width: 600px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  main {
+    flex-grow: 1;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 2rem 1rem;
+  }
+
+  #auth-section {
+    background: white;
+    border-radius: var(--border-radius);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    max-width: 400px;
+    width: 100%;
+  }
+
+  nav[aria-label="Authentication tabs"] {
+    display: flex;
+    border-bottom: 2px solid var(--primary-color);
+  }
+
+  nav button[role="tab"] {
+    flex: 1;
+    background: none;
+    border: none;
+    padding: 1rem;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--secondary-color);
+    cursor: pointer;
+    border-bottom: 4px solid transparent;
+    transition: border-color var(--transition-speed);
+  }
+
+  nav button[role="tab"][aria-selected="true"] {
+    border-bottom-color: var(--primary-color);
+    color: var(--primary-color);
+    cursor: default;
+  }
+
+  nav button[role="tab"]:focus-visible {
+    outline: 3px solid var(--primary-color);
+    outline-offset: 2px;
+  }
+
+  form {
+    padding: 1.5rem 1.5rem 2rem;
+  }
+
+  fieldset {
+    border: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  legend {
+    font-size: 1.25rem;
+    font-weight: 700;
+    margin-bottom: 1rem;
+    color: var(--secondary-color);
+  }
+
+  label {
+    display: block;
+    margin-bottom: 0.25rem;
+    font-weight: 600;
+  }
+
+  input[type="text"],
+  input[type="email"],
+  input[type="password"] {
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+    margin-bottom: 0.75rem;
+    border: 1.5px solid #ccc;
+    border-radius: var(--border-radius);
+    font-size: 1rem;
+    transition: border-color var(--transition-speed);
+  }
+
+  input[type="text"]:focus,
+  input[type="email"]:focus,
+  input[type="password"]:focus {
+    border-color: var(--primary-color);
+    outline: none;
+  }
+
+  .error-message {
+    color: var(--error-color);
+    font-size: 0.875rem;
+    min-height: 1.25rem;
+    margin-top: -0.5rem;
+    margin-bottom: 0.5rem;
+  }
+
+  button[type="submit"] {
+    background-color: var(--primary-color);
+    color: white;
+    border: none;
+    padding: 0.75rem 1.25rem;
+    font-size: 1rem;
+    font-weight: 700;
+    border-radius: var(--border-radius);
+    cursor: pointer;
+    width: 100%;
+    transition: background-color var(--transition-speed);
+  }
+
+  button[type="submit"]:hover,
+  button[type="submit"]:focus-visible {
+    background-color: #21867a;
+    outline: none;
+  }
+
+  button[type="submit"]:disabled {
+    background-color: #a0cfc9;
+    cursor: not-allowed;
+  }
+
+  .consent-container {
+    display: flex;
+    align-items: center;
+    margin-bottom: 1rem;
+  }
+
+  .consent-container input[type="checkbox"] {
+    margin-right: 0.5rem;
+    width: 1.1rem;
+    height: 1.1rem;
+  }
+
+  .consent-container label {
+    font-weight: 400;
+    font-size: 0.9rem;
+  }
+
+  .consent-container a {
+    color: var(--primary-color);
+    text-decoration: underline;
+  }
+
+  .consent-container a:hover,
+  .consent-container a:focus-visible {
+    color: #21867a;
+    outline: none;
+  }
+
+  footer {
+    text-align: center;
+    padding: 1rem;
+    font-size: 0.875rem;
+    color: #666;
+    background-color: #e9ecef;
+  }
+
+  /* Responsive adjustments */
+  @media (max-width: 480px) {
+    header h1 {
+      font-size: 1.5rem;
+    }
+
+    header p {
+      font-size: 1rem;
+    }
+
+    #auth-section {
+      max-width: 100%;
+      border-radius: 0;
+      box-shadow: none;
+    }
+  }
+</style>
+
+<script>
+  (() => {
+    'use strict';
+
+    // Utility: Simple email regex for validation
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    // Elements
+    const loginTab = document.getElementById('login-tab');
+    const registerTab = document.getElementById('register-tab');
+    const loginPanel = document.getElementById('login-panel');
+    const registerPanel = document.getElementById('register-panel');
+
+    // Login form elements
+    const loginForm = loginPanel;
+    const loginEmail = document.getElementById('login-email');
+    const loginPassword = document.getElementById('login-password');
+    const loginEmailError = document.getElementById('login-email-error');
+    const loginPasswordError = document.getElementById('login-password-error');
+    const loginSubmit = document.getElementById('login-submit');
+
+    // Register form elements
+    const registerForm = registerPanel;
+    const registerName = document.getElementById('register-name');
+    const registerEmail = document.getElementById('register-email');
+    const registerPassword = document.getElementById('register-password');
+    const registerPasswordConfirm = document.getElementById('register-password-confirm');
+    const gdprConsent = document.getElementById('gdpr-consent');
+    const registerNameError = document.getElementById('register-name-error');
+    const registerEmailError = document.getElementById('register-email-error');
+    const registerPasswordError = document.getElementById('register-password-error');
+    const registerPasswordConfirmError = document.getElementById('register-password-confirm-error');
+    const gdprConsentError = document.getElementById('gdpr-consent-error');
+    const registerSubmit = document.getElementById('register-submit');
+
+    // Accessibility: Manage tab panel switching
+    function switchTab(selectedTab) {
+      if (selectedTab === 'login') {
+        loginTab.setAttribute('aria-selected', 'true');
+        loginTab.tabIndex = 0;
+        registerTab.setAttribute('aria-selected', 'false');
+        registerTab.tabIndex = -1;
+
+        loginPanel.setAttribute('aria-hidden', 'false');
+        registerPanel.setAttribute('aria-hidden', 'true');
+
+        loginPanel.style.display = 'block';
+        registerPanel.style.display = 'none';
+
+        loginEmail.focus();
+      } else {
+        loginTab.setAttribute('aria-selected', 'false');
+        loginTab.tabIndex = -1;
+        registerTab.setAttribute('aria-selected', 'true');
+        registerTab.tabIndex = 0;
+
+        loginPanel.setAttribute('aria-hidden', 'true');
+        registerPanel.setAttribute('aria-hidden', 'false');
+
+        loginPanel.style.display = 'none';
+        registerPanel.style.display = 'block';
+
+        registerName.focus();
+      }
+    }
+
+    loginTab.addEventListener('click', () => switchTab('login'));
+    registerTab.addEventListener('click', () => switchTab('register'));
+
+    loginTab.addEventListener('keydown', e => {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+        e.preventDefault();
+        switchTab('register');
+        registerTab.focus();
+      }
+    });
+
+    registerTab.addEventListener('keydown', e => {
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        switchTab('login');
+        loginTab.focus();
+      }
+    });
+
+    // Validation helpers
+    function validateEmail(email) {
+      return emailRegex.test(email.trim());
+    }
+
+    function validatePassword(password) {
+      return password.length >= 8;
+    }
+
+    function validateName(name) {
+      const trimmed = name.trim();
+      return trimmed.length >= 2 && trimmed.length <= 50;
+    }
+
+    // Clear error messages
+    function clearErrors(form) {
+      const errors = form.querySelectorAll('.error-message');
+      errors.forEach(e => e.textContent = '');
+    }
+
+    // Show error message
+    function showError(element, message) {
+      element.textContent = message;
+    }
+
+    // Disable submit button
+    function setSubmitDisabled(button, disabled) {
+      button.disabled = disabled;
+    }
+
+    // Login form validation
+    function validateLoginForm() {
+      clearErrors(loginForm);
+      let valid = true;
+
+      if (!validateEmail(loginEmail.value)) {
+        showError(loginEmailError, 'Please enter a valid email address.');
+        valid = false;
+      }
+
+      if (!validatePassword(loginPassword.value)) {
+        showError(loginPasswordError, 'Password must be at least 8 characters.');
+        valid = false;
+      }
+
+      setSubmitDisabled(loginSubmit, !valid);
+      return valid;
+    }
+
+    // Register form validation
+    function validateRegisterForm() {
+      clearErrors(registerForm);
+      let valid = true;
+
+      if (!validateName(registerName.value)) {
+        showError(registerNameError, 'Name must be between 2 and 50 characters.');
+        valid = false;
+      }
+
+      if (!validateEmail(registerEmail.value)) {
+        showError(registerEmailError, 'Please enter a valid email address.');
+        valid = false;
+      }
+
+      if (!validatePassword(registerPassword.value)) {
+        showError(registerPasswordError, 'Password must be at least 8 characters.');
+        valid = false;
+      }
+
+      if (registerPassword.value !== registerPasswordConfirm.value) {
+        showError(registerPasswordConfirmError, 'Passwords do not match.');
+        valid = false;
+      }
+
+      if (!gdprConsent.checked) {
+        showError(gdprConsentError, 'You must agree to the Privacy Policy.');
+        valid = false;
+      }
+
+      setSubmitDisabled(registerSubmit, !valid);
+      return valid;
+    }
+
+    // Attach input event listeners for real-time validation
+    loginEmail.addEventListener('input', validateLoginForm);
+    loginPassword.addEventListener('input', validateLoginForm);
+
+    registerName.addEventListener('input', validateRegisterForm);
+    registerEmail.addEventListener('input', validateRegisterForm);
+    registerPassword.addEventListener('input', validateRegisterForm);
+    registerPasswordConfirm.addEventListener('input', validateRegisterForm);
+    gdprConsent.addEventListener('change', validateRegisterForm);
+
+    // Form submission handlers
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!validateLoginForm()) return;
+
+      setSubmitDisabled(loginSubmit, true);
+      loginSubmit.textContent = 'Logging in...';
+
+      try {
+        const response = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            email: loginEmail.value.trim(),
+            password: loginPassword.value
+          })
+        });
+
+        if (!response.ok) {
+          const data = await response.json();
+          throw new Error(data.message || 'Login failed. Please check your credentials.');
+        }
+
+        // On success, redirect to dashboard or main app page
+        window.location.href = '/dashboard';
+      } catch (error) {
+        alert(error.message);
+        setSubmitDisabled(loginSubmit, false);
+        loginSubmit.textContent = 'Log In';
+      }
+    });
+
+    registerForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!validateRegisterForm()) return;
+
+      setSubmitDisabled(registerSubmit, true);
+      registerSubmit.textContent = 'Registering...';
+
+      try {
+        const response = await fetch('/api/auth/register', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            name: registerName.value.trim(),
+            email: registerEmail.value.trim(),
+            password: registerPassword.value,
+            gdpr_consent: gdprConsent.checked
+          })
+        });
+
+        if (!response.ok) {
+          const data = await response.json();
+          throw new Error(data.message || 'Registration failed. Please try again.');
+        }
+
+        // On success, redirect to dashboard or main app page
+        window.location.href = '/dashboard';
+      } catch (error) {
+        alert(error.message);
+        setSubmitDisabled(registerSubmit, false);
+        registerSubmit.textContent = 'Register';
+      }
+    });
+
+    // Initialize UI state
+    switchTab('login');
+    validateLoginForm();
+    validateRegisterForm();
+  })();
+</script>

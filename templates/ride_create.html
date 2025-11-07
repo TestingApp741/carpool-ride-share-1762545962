@@ -1,0 +1,311 @@
+<header style="background-color:#2980b9; color:#fff; padding:1rem; text-align:center; font-size:1.5rem; font-weight:bold;">
+  Create a New Ride Offer
+</header>
+
+<main style="max-width:480px; margin:1rem auto; padding:1rem; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen,
+  Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;">
+
+  <form id="ride-create-form" novalidate aria-label="Form to create a new ride offer" style="display:flex; flex-direction:column; gap:1rem;">
+
+    <label for="origin" style="font-weight:600;">Origin <span aria-hidden="true" style="color:#e74c3c;">*</span></label>
+    <input type="text" id="origin" name="origin" placeholder="Enter starting location" required aria-required="true" autocomplete="off" aria-describedby="origin-error" style="padding:0.5rem; border:1px solid #ccc; border-radius:4px;">
+
+    <span id="origin-error" role="alert" style="color:#e74c3c; font-size:0.875rem; display:none;"></span>
+
+    <label for="destination" style="font-weight:600;">Destination <span aria-hidden="true" style="color:#e74c3c;">*</span></label>
+    <input type="text" id="destination" name="destination" placeholder="Enter destination location" required aria-required="true" autocomplete="off" aria-describedby="destination-error" style="padding:0.5rem; border:1px solid #ccc; border-radius:4px;">
+
+    <span id="destination-error" role="alert" style="color:#e74c3c; font-size:0.875rem; display:none;"></span>
+
+    <label for="date" style="font-weight:600;">Date <span aria-hidden="true" style="color:#e74c3c;">*</span></label>
+    <input type="date" id="date" name="date" required aria-required="true" aria-describedby="date-error" style="padding:0.5rem; border:1px solid #ccc; border-radius:4px;">
+
+    <span id="date-error" role="alert" style="color:#e74c3c; font-size:0.875rem; display:none;"></span>
+
+    <label for="time" style="font-weight:600;">Time <span aria-hidden="true" style="color:#e74c3c;">*</span></label>
+    <input type="time" id="time" name="time" required aria-required="true" aria-describedby="time-error" style="padding:0.5rem; border:1px solid #ccc; border-radius:4px;">
+
+    <span id="time-error" role="alert" style="color:#e74c3c; font-size:0.875rem; display:none;"></span>
+
+    <label for="seats" style="font-weight:600;">Available Seats <span aria-hidden="true" style="color:#e74c3c;">*</span></label>
+    <input type="number" id="seats" name="seats" min="1" max="10" value="1" required aria-required="true" aria-describedby="seats-error" style="padding:0.5rem; border:1px solid #ccc; border-radius:4px;">
+
+    <span id="seats-error" role="alert" style="color:#e74c3c; font-size:0.875rem; display:none;"></span>
+
+    <fieldset style="border:1px solid #ccc; border-radius:4px; padding:0.75rem;">
+      <legend style="font-weight:600; margin-bottom:0.5rem;">Preferences</legend>
+
+      <div style="display:flex; flex-direction:column; gap:0.5rem;">
+        <label>
+          <input type="checkbox" id="pref-smoking" name="preferences" value="smoking" aria-describedby="preferences-desc">
+          Smoking Allowed
+        </label>
+
+        <label>
+          <input type="checkbox" id="pref-music" name="preferences" value="music" aria-describedby="preferences-desc">
+          Music Allowed
+        </label>
+
+        <label>
+          <input type="checkbox" id="pref-pets" name="preferences" value="pets" aria-describedby="preferences-desc">
+          Pet Friendly
+        </label>
+      </div>
+
+      <p id="preferences-desc" style="font-size:0.75rem; color:#555; margin-top:0.5rem;">
+        Select any preferences that apply to your ride.
+      </p>
+    </fieldset>
+
+    <button type="submit" id="submit-btn" style="background-color:#2980b9; color:#fff; border:none; padding:0.75rem; border-radius:4px; font-weight:600; cursor:pointer; transition: background-color 0.3s ease;">
+      Create Ride Offer
+    </button>
+
+    <div id="form-feedback" role="alert" aria-live="polite" style="margin-top:1rem; font-weight:600;"></div>
+  </form>
+</main>
+
+<style>
+  @media (prefers-reduced-motion: reduce) {
+    button {
+      transition: none !important;
+    }
+  }
+  button:focus {
+    outline: 3px solid #f39c12;
+    outline-offset: 2px;
+  }
+  input:focus, select:focus, textarea:focus {
+    outline: 3px solid #3498db;
+    outline-offset: 2px;
+  }
+</style>
+
+<script>
+  (function() {
+    const form = document.getElementById('ride-create-form');
+    const feedback = document.getElementById('form-feedback');
+
+    // Input elements
+    const originInput = form.origin;
+    const destinationInput = form.destination;
+    const dateInput = form.date;
+    const timeInput = form.time;
+    const seatsInput = form.seats;
+    const preferencesInputs = form.querySelectorAll('input[name="preferences"]');
+
+    // Error spans
+    const originError = document.getElementById('origin-error');
+    const destinationError = document.getElementById('destination-error');
+    const dateError = document.getElementById('date-error');
+    const timeError = document.getElementById('time-error');
+    const seatsError = document.getElementById('seats-error');
+
+    // Utility: Clear all error messages
+    function clearErrors() {
+      [originError, destinationError, dateError, timeError, seatsError].forEach(el => {
+        el.textContent = '';
+        el.style.display = 'none';
+      });
+      feedback.textContent = '';
+      feedback.style.color = '';
+    }
+
+    // Validation functions
+    function validateOrigin() {
+      const val = originInput.value.trim();
+      if (!val) {
+        originError.textContent = 'Origin is required.';
+        originError.style.display = 'block';
+        return false;
+      }
+      if (val.length > 100) {
+        originError.textContent = 'Origin must be 100 characters or less.';
+        originError.style.display = 'block';
+        return false;
+      }
+      return true;
+    }
+
+    function validateDestination() {
+      const val = destinationInput.value.trim();
+      if (!val) {
+        destinationError.textContent = 'Destination is required.';
+        destinationError.style.display = 'block';
+        return false;
+      }
+      if (val.length > 100) {
+        destinationError.textContent = 'Destination must be 100 characters or less.';
+        destinationError.style.display = 'block';
+        return false;
+      }
+      return true;
+    }
+
+    function validateDate() {
+      const val = dateInput.value;
+      if (!val) {
+        dateError.textContent = 'Date is required.';
+        dateError.style.display = 'block';
+        return false;
+      }
+      const selectedDate = new Date(val + 'T00:00:00');
+      const today = new Date();
+      today.setHours(0,0,0,0);
+      if (selectedDate < today) {
+        dateError.textContent = 'Date cannot be in the past.';
+        dateError.style.display = 'block';
+        return false;
+      }
+      return true;
+    }
+
+    function validateTime() {
+      const val = timeInput.value;
+      if (!val) {
+        timeError.textContent = 'Time is required.';
+        timeError.style.display = 'block';
+        return false;
+      }
+      // Basic HH:mm format check (HTML5 input type=time enforces this)
+      const timePattern = /^([01]\d|2[0-3]):([0-5]\d)$/;
+      if (!timePattern.test(val)) {
+        timeError.textContent = 'Invalid time format.';
+        timeError.style.display = 'block';
+        return false;
+      }
+      return true;
+    }
+
+    function validateSeats() {
+      const val = seatsInput.value;
+      const num = Number(val);
+      if (!val) {
+        seatsError.textContent = 'Available seats is required.';
+        seatsError.style.display = 'block';
+        return false;
+      }
+      if (!Number.isInteger(num) || num < 1 || num > 10) {
+        seatsError.textContent = 'Seats must be an integer between 1 and 10.';
+        seatsError.style.display = 'block';
+        return false;
+      }
+      return true;
+    }
+
+    // Aggregate validation
+    function validateForm() {
+      clearErrors();
+      const validOrigin = validateOrigin();
+      const validDestination = validateDestination();
+      const validDate = validateDate();
+      const validTime = validateTime();
+      const validSeats = validateSeats();
+      return validOrigin && validDestination && validDate && validTime && validSeats;
+    }
+
+    // Serialize preferences
+    function getSelectedPreferences() {
+      const selected = [];
+      preferencesInputs.forEach(input => {
+        if (input.checked) selected.push(input.value);
+      });
+      return selected;
+    }
+
+    // Disable form inputs during submission
+    function setFormDisabled(disabled) {
+      Array.from(form.elements).forEach(el => {
+        el.disabled = disabled;
+      });
+    }
+
+    // Handle form submission
+    form.addEventListener('submit', async function(event) {
+      event.preventDefault();
+      feedback.textContent = '';
+      feedback.style.color = '';
+
+      if (!validateForm()) {
+        feedback.textContent = 'Please fix the errors above and try again.';
+        feedback.style.color = '#e74c3c';
+        return;
+      }
+
+      setFormDisabled(true);
+      feedback.textContent = 'Submitting your ride offer...';
+      feedback.style.color = '#2980b9';
+
+      // Prepare payload
+      const payload = {
+        origin: originInput.value.trim(),
+        destination: destinationInput.value.trim(),
+        date: dateInput.value,
+        time: timeInput.value,
+        seats: Number(seatsInput.value),
+        preferences: getSelectedPreferences()
+      };
+
+      try {
+        // Simulate API call to backend ride creation endpoint
+        // Replace URL with actual backend endpoint in production
+        const response = await fetch('/api/rides/create', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+            // Authorization header with token should be added here if needed
+          },
+          body: JSON.stringify(payload),
+          credentials: 'include' // send cookies if any for auth
+        });
+
+        if (!response.ok) {
+          // Try to parse error message from response
+          let errorMsg = 'Failed to create ride offer. Please try again later.';
+          try {
+            const errorData = await response.json();
+            if (errorData && errorData.error) {
+              errorMsg = errorData.error;
+            }
+          } catch (_) {}
+          throw new Error(errorMsg);
+        }
+
+        // Success
+        feedback.textContent = 'Ride offer created successfully!';
+        feedback.style.color = '#27ae60';
+
+        // Reset form to defaults
+        form.reset();
+        seatsInput.value = '1';
+
+        // Optionally redirect or update UI here
+
+      } catch (error) {
+        feedback.textContent = error.message || 'An unexpected error occurred.';
+        feedback.style.color = '#e74c3c';
+      } finally {
+        setFormDisabled(false);
+      }
+    });
+
+    // Real-time validation on blur for inputs
+    originInput.addEventListener('blur', validateOrigin);
+    destinationInput.addEventListener('blur', validateDestination);
+    dateInput.addEventListener('blur', validateDate);
+    timeInput.addEventListener('blur', validateTime);
+    seatsInput.addEventListener('blur', validateSeats);
+
+    // Set min attribute for date input to today for UX
+    function setMinDate() {
+      const today = new Date();
+      const yyyy = today.getFullYear();
+      const mm = String(today.getMonth() + 1).padStart(2, '0');
+      const dd = String(today.getDate()).padStart(2, '0');
+      dateInput.min = `${yyyy}-${mm}-${dd}`;
+    }
+    setMinDate();
+
+  })();
+</script>

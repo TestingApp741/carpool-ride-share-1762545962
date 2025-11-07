@@ -1,0 +1,353 @@
+<header style="background:#004d40;color:#fff;padding:1rem;text-align:center;font-size:1.5rem;font-weight:700;">
+  Ride Details
+</header>
+
+<main style="max-width:720px;margin:1rem auto;padding:0 1rem; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen,
+  Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif; color:#212121;">
+
+  <section aria-labelledby="ride-info-title" style="margin-bottom:1.5rem;">
+    <h2 id="ride-info-title" style="font-size:1.25rem; font-weight:600; margin-bottom:0.5rem;">Ride Information</h2>
+    <dl style="display:grid; grid-template-columns: max-content 1fr; gap:0.25rem 1rem;">
+      <dt style="font-weight:600;">Driver:</dt>
+      <dd id="driver-name" aria-live="polite" style="margin:0;">Loading...</dd>
+
+      <dt style="font-weight:600;">Origin:</dt>
+      <dd id="ride-origin" aria-live="polite" style="margin:0;">Loading...</dd>
+
+      <dt style="font-weight:600;">Destination:</dt>
+      <dd id="ride-destination" aria-live="polite" style="margin:0;">Loading...</dd>
+
+      <dt style="font-weight:600;">Date &amp; Time:</dt>
+      <dd id="ride-datetime" aria-live="polite" style="margin:0;">Loading...</dd>
+
+      <dt style="font-weight:600;">Status:</dt>
+      <dd id="ride-status" aria-live="polite" style="margin:0;">Loading...</dd>
+
+      <dt style="font-weight:600;">Available Seats:</dt>
+      <dd id="ride-seats" aria-live="polite" style="margin:0;">Loading...</dd>
+    </dl>
+  </section>
+
+  <section aria-labelledby="live-tracking-title" style="margin-bottom:2rem;">
+    <h2 id="live-tracking-title" style="font-size:1.25rem; font-weight:600; margin-bottom:0.5rem;">Live Ride Tracking</h2>
+    <div id="map-container" role="region" aria-label="Live GPS tracking map" style="width:100%;height:320px; border:1px solid #ccc; border-radius:8px; background:#e0e0e0; position:relative;">
+      <svg id="map-svg" width="100%" height="100%" viewBox="0 0 360 180" preserveAspectRatio="xMidYMid meet" aria-hidden="true" style="display:block;">
+        <rect width="360" height="180" fill="#fafafa" />
+        <path id="route-path" fill="none" stroke="#00796b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+        <circle id="ride-marker" r="6" fill="#d32f2f" stroke="#fff" stroke-width="2" />
+      </svg>
+      <div id="map-error" role="alert" style="position:absolute;top:50%;left:50%;transform:translate(-50%, -50%);color:#d32f2f; font-weight:700; display:none;">
+        Unable to load map data.
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="chat-title" style="margin-bottom:2rem;">
+    <h2 id="chat-title" style="font-size:1.25rem; font-weight:600; margin-bottom:0.5rem;">Ride Chat</h2>
+    <div id="chat-container" role="region" aria-live="polite" aria-relevant="additions" style="border:1px solid #ccc; border-radius:8px; height:320px; display:flex; flex-direction:column; background:#fff;">
+      <ul id="chat-messages" style="flex-grow:1; overflow-y:auto; padding:1rem; margin:0; list-style:none; font-size:0.9rem; line-height:1.4; color:#212121;">
+        <li style="color:#757575;">Loading chat messages...</li>
+      </ul>
+      <form id="chat-form" aria-label="Send message" style="display:flex; border-top:1px solid #eee; padding:0.5rem;">
+        <input type="text" id="chat-input" name="message" aria-required="true" aria-label="Type your message" autocomplete="off" placeholder="Type a message..." style="flex-grow:1; border:1px solid #ccc; border-radius:4px; padding:0.5rem; font-size:1rem;" />
+        <button type="submit" aria-label="Send message" style="margin-left:0.5rem; background:#00796b; border:none; color:#fff; padding:0 1rem; border-radius:4px; font-weight:600; cursor:pointer;">Send</button>
+      </form>
+    </div>
+  </section>
+
+</main>
+
+<style>
+  /* Scrollbar styling for chat messages */
+  #chat-messages::-webkit-scrollbar {
+    width: 8px;
+  }
+  #chat-messages::-webkit-scrollbar-thumb {
+    background-color: #b2dfdb;
+    border-radius: 4px;
+  }
+  #chat-messages::-webkit-scrollbar-track {
+    background: #e0f2f1;
+  }
+  /* Focus styles for accessibility */
+  #chat-input:focus {
+    outline: 2px solid #00796b;
+    outline-offset: 2px;
+  }
+  button:focus {
+    outline: 2px solid #004d40;
+    outline-offset: 2px;
+  }
+</style>
+
+<script>
+  (() => {
+    'use strict';
+
+    // Utility: Sanitize text to prevent XSS
+    function sanitizeText(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // Utility: Format ISO datetime string to readable format
+    function formatDateTime(isoString) {
+      try {
+        const dt = new Date(isoString);
+        if (isNaN(dt)) return 'Invalid date';
+        return dt.toLocaleString(undefined, {
+          dateStyle: 'medium',
+          timeStyle: 'short'
+        });
+      } catch {
+        return 'Invalid date';
+      }
+    }
+
+    // Validate GPS coordinates (latitude, longitude)
+    function isValidCoordinate(lat, lng) {
+      return typeof lat === 'number' && typeof lng === 'number' &&
+        lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180;
+    }
+
+    // Ride detail state
+    let rideData = null;
+    let routeCoordinates = [];
+    let currentLocationIndex = 0;
+
+    // Chat state
+    let chatMessages = [];
+    let chatPollingInterval = null;
+
+    // DOM references
+    const driverNameEl = document.getElementById('driver-name');
+    const originEl = document.getElementById('ride-origin');
+    const destinationEl = document.getElementById('ride-destination');
+    const datetimeEl = document.getElementById('ride-datetime');
+    const statusEl = document.getElementById('ride-status');
+    const seatsEl = document.getElementById('ride-seats');
+
+    const mapSvg = document.getElementById('map-svg');
+    const routePath = document.getElementById('route-path');
+    const rideMarker = document.getElementById('ride-marker');
+    const mapError = document.getElementById('map-error');
+
+    const chatContainer = document.getElementById('chat-container');
+    const chatMessagesEl = document.getElementById('chat-messages');
+    const chatForm = document.getElementById('chat-form');
+    const chatInput = document.getElementById('chat-input');
+
+    // Fetch ride details from backend API
+    async function fetchRideDetails() {
+      try {
+        // Extract ride ID from URL path, e.g. /ride/12345
+        const pathParts = window.location.pathname.split('/');
+        const rideId = pathParts[pathParts.length - 1];
+        if (!rideId) throw new Error('Ride ID not found in URL');
+
+        const response = await fetch(`/api/rides/${encodeURIComponent(rideId)}`, {
+          credentials: 'include',
+          headers: { 'Accept': 'application/json' }
+        });
+        if (!response.ok) throw new Error(`Failed to fetch ride details: ${response.status}`);
+
+        const data = await response.json();
+
+        // Validate required fields
+        if (!data.driver || !data.origin || !data.destination || !data.datetime || !data.status) {
+          throw new Error('Incomplete ride data received');
+        }
+
+        rideData = data;
+
+        // Update UI
+        driverNameEl.textContent = sanitizeText(data.driver.name || 'Unknown');
+        originEl.textContent = sanitizeText(data.origin.address || 'Unknown');
+        destinationEl.textContent = sanitizeText(data.destination.address || 'Unknown');
+        datetimeEl.textContent = formatDateTime(data.datetime);
+        statusEl.textContent = sanitizeText(data.status);
+        seatsEl.textContent = data.available_seats != null ? String(data.available_seats) : 'N/A';
+
+        // Setup route coordinates for map
+        if (Array.isArray(data.route) && data.route.length > 1) {
+          routeCoordinates = data.route.filter(coord =>
+            isValidCoordinate(coord.latitude, coord.longitude)
+          );
+          if (routeCoordinates.length < 2) {
+            throw new Error('Insufficient valid route coordinates');
+          }
+          drawRouteOnMap(routeCoordinates);
+          currentLocationIndex = 0;
+          updateRideMarkerPosition(routeCoordinates[0]);
+        } else {
+          throw new Error('Route data missing or invalid');
+        }
+
+      } catch (error) {
+        console.error(error);
+        driverNameEl.textContent = 'Error loading ride details';
+        originEl.textContent = '-';
+        destinationEl.textContent = '-';
+        datetimeEl.textContent = '-';
+        statusEl.textContent = '-';
+        seatsEl.textContent = '-';
+        mapError.style.display = 'block';
+      }
+    }
+
+    // Draw route polyline on SVG map
+    function drawRouteOnMap(coords) {
+      // Map projection: longitude [-180,180] to x [0,360], latitude [-90,90] to y [180,0]
+      const points = coords.map(({longitude, latitude}) => {
+        const x = ((longitude + 180) / 360) * 360;
+        const y = ((90 - latitude) / 180) * 180;
+        return `${x.toFixed(2)},${y.toFixed(2)}`;
+      }).join(' ');
+
+      routePath.setAttribute('points', points);
+      routePath.setAttribute('d', `M${points.replace(/ /g, ' L')}`);
+      routePath.style.stroke = '#00796b';
+      routePath.style.strokeWidth = '3';
+      routePath.style.fill = 'none';
+      routePath.style.strokeLinejoin = 'round';
+      routePath.style.strokeLinecap = 'round';
+    }
+
+    // Update ride marker position on map
+    function updateRideMarkerPosition(coord) {
+      if (!isValidCoordinate(coord.latitude, coord.longitude)) return;
+      const x = ((coord.longitude + 180) / 360) * 360;
+      const y = ((90 - coord.latitude) / 180) * 180;
+      rideMarker.setAttribute('cx', x.toFixed(2));
+      rideMarker.setAttribute('cy', y.toFixed(2));
+    }
+
+    // Simulate live GPS updates by advancing marker along route every 5 seconds
+    function startLiveTracking() {
+      if (routeCoordinates.length < 2) return;
+      setInterval(() => {
+        currentLocationIndex++;
+        if (currentLocationIndex >= routeCoordinates.length) {
+          currentLocationIndex = routeCoordinates.length - 1; // stop at end
+          return;
+        }
+        updateRideMarkerPosition(routeCoordinates[currentLocationIndex]);
+      }, 5000);
+    }
+
+    // Fetch chat messages from backend API
+    async function fetchChatMessages() {
+      try {
+        const pathParts = window.location.pathname.split('/');
+        const rideId = pathParts[pathParts.length - 1];
+        if (!rideId) throw new Error('Ride ID not found in URL');
+
+        const response = await fetch(`/api/rides/${encodeURIComponent(rideId)}/chat?limit=50`, {
+          credentials: 'include',
+          headers: { 'Accept': 'application/json' }
+        });
+        if (!response.ok) throw new Error(`Failed to fetch chat messages: ${response.status}`);
+
+        const data = await response.json();
+        if (!Array.isArray(data.messages)) throw new Error('Invalid chat messages data');
+
+        chatMessages = data.messages;
+        renderChatMessages();
+
+      } catch (error) {
+        console.error(error);
+        chatMessagesEl.innerHTML = '<li style="color:#d32f2f; font-weight:700;">Error loading chat messages.</li>';
+      }
+    }
+
+    // Render chat messages in the chat UI
+    function renderChatMessages() {
+      if (chatMessages.length === 0) {
+        chatMessagesEl.innerHTML = '<li style="color:#757575;">No messages yet.</li>';
+        return;
+      }
+      chatMessagesEl.innerHTML = '';
+      chatMessages.forEach(msg => {
+        const li = document.createElement('li');
+        li.style.marginBottom = '0.5rem';
+        li.style.wordBreak = 'break-word';
+
+        const sender = sanitizeText(msg.sender_name || 'Unknown');
+        const time = formatDateTime(msg.timestamp);
+        const content = sanitizeText(msg.content);
+
+        li.innerHTML = `<strong>${sender}</strong> <time datetime="${msg.timestamp}" style="color:#757575; font-size:0.8rem;">${time}</time><br>${content}`;
+        chatMessagesEl.appendChild(li);
+      });
+      // Scroll to bottom
+      chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+    }
+
+    // Send chat message to backend API
+    async function sendChatMessage(message) {
+      try {
+        if (!message.trim()) return;
+
+        const pathParts = window.location.pathname.split('/');
+        const rideId = pathParts[pathParts.length - 1];
+        if (!rideId) throw new Error('Ride ID not found in URL');
+
+        const payload = { content: message.trim() };
+
+        const response = await fetch(`/api/rides/${encodeURIComponent(rideId)}/chat`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          },
+          body: JSON.stringify(payload)
+        });
+
+        if (!response.ok) {
+          const errData = await response.json().catch(() => ({}));
+          throw new Error(errData.error || 'Failed to send message');
+        }
+
+        // Append message locally for immediate UI feedback
+        const newMsg = await response.json();
+        chatMessages.push(newMsg);
+        renderChatMessages();
+
+      } catch (error) {
+        alert(`Error sending message: ${error.message}`);
+      }
+    }
+
+    // Initialize chat form event listener
+    function initChatForm() {
+      chatForm.addEventListener('submit', e => {
+        e.preventDefault();
+        const message = chatInput.value;
+        if (!message.trim()) return;
+        sendChatMessage(message);
+        chatInput.value = '';
+        chatInput.focus();
+      });
+    }
+
+    // Poll chat messages every 10 seconds to get new messages
+    function startChatPolling() {
+      fetchChatMessages();
+      chatPollingInterval = setInterval(fetchChatMessages, 10000);
+    }
+
+    // Initialization
+    async function init() {
+      await fetchRideDetails();
+      startLiveTracking();
+      initChatForm();
+      startChatPolling();
+    }
+
+    // Run init on DOMContentLoaded
+    document.addEventListener('DOMContentLoaded', init);
+
+  })();
+</script>

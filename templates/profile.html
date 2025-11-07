@@ -1,0 +1,277 @@
+<header style="background-color:#2c3e50; color:#ecf0f1; padding:1rem; text-align:center; font-size:1.5rem; font-weight:700;">
+  User Profile
+</header>
+
+<main style="max-width:480px; margin:1rem auto; padding:1rem; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen,
+  Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif; color:#2c3e50;">
+
+  <section aria-labelledby="profile-info-title" style="margin-bottom:2rem;">
+    <h2 id="profile-info-title" style="font-size:1.25rem; margin-bottom:0.5rem; border-bottom:2px solid #2980b9; padding-bottom:0.25rem;">
+      Profile Information
+    </h2>
+    <dl style="display:grid; grid-template-columns: max-content 1fr; gap:0.5rem 1rem; align-items:center;">
+      <dt style="font-weight:600;">Email:</dt>
+      <dd id="email-display" style="word-break:break-word;">loading...</dd>
+
+      <dt style="font-weight:600;">Smoking Preference:</dt>
+      <dd id="smoking-display">loading...</dd>
+
+      <dt style="font-weight:600;">Music Preference:</dt>
+      <dd id="music-display">loading...</dd>
+
+      <dt style="font-weight:600;">Pet Friendly:</dt>
+      <dd id="pets-display">loading...</dd>
+    </dl>
+  </section>
+
+  <section aria-labelledby="profile-edit-title" style="border-top:1px solid #bdc3c7; padding-top:1rem;">
+    <h2 id="profile-edit-title" style="font-size:1.25rem; margin-bottom:0.75rem; border-bottom:2px solid #27ae60; padding-bottom:0.25rem;">
+      Edit Preferences
+    </h2>
+
+    <form id="profile-form" novalidate aria-describedby="form-status" style="display:flex; flex-direction:column; gap:1rem;">
+
+      <label for="email-input" style="font-weight:600;">Email</label>
+      <input
+        type="email"
+        id="email-input"
+        name="email"
+        autocomplete="email"
+        required
+        aria-required="true"
+        placeholder="you@example.com"
+        style="padding:0.5rem; border:1px solid #ccc; border-radius:4px; font-size:1rem;"
+      />
+
+      <fieldset style="border:none; padding:0; margin:0;">
+        <legend style="font-weight:600; margin-bottom:0.25rem;">Smoking Preference</legend>
+        <label>
+          <input type="radio" name="smoking" value="no" required aria-required="true" />
+          No
+        </label>
+        <label style="margin-left:1rem;">
+          <input type="radio" name="smoking" value="yes" />
+          Yes
+        </label>
+      </fieldset>
+
+      <label for="music-select" style="font-weight:600;">Music Preference</label>
+      <select id="music-select" name="music" required aria-required="true" style="padding:0.5rem; border:1px solid #ccc; border-radius:4px; font-size:1rem;">
+        <option value="" disabled selected>Select music preference</option>
+        <option value="none">None</option>
+        <option value="soft">Soft</option>
+        <option value="pop">Pop</option>
+        <option value="rock">Rock</option>
+        <option value="classical">Classical</option>
+        <option value="jazz">Jazz</option>
+      </select>
+
+      <fieldset style="border:none; padding:0; margin:0;">
+        <legend style="font-weight:600; margin-bottom:0.25rem;">Pet Friendly</legend>
+        <label>
+          <input type="radio" name="pets" value="no" required aria-required="true" />
+          No
+        </label>
+        <label style="margin-left:1rem;">
+          <input type="radio" name="pets" value="yes" />
+          Yes
+        </label>
+      </fieldset>
+
+      <button
+        type="submit"
+        id="submit-btn"
+        style="background-color:#27ae60; color:#fff; border:none; padding:0.75rem; font-size:1rem; border-radius:4px; cursor:pointer; transition: background-color 0.3s ease;"
+        aria-live="polite"
+      >
+        Save Changes
+      </button>
+
+      <div id="form-status" role="alert" aria-live="assertive" style="min-height:1.5rem; margin-top:0.5rem; font-weight:600;"></div>
+    </form>
+  </section>
+</main>
+
+<style>
+  label {
+    cursor: pointer;
+  }
+  input[type="radio"] {
+    margin-right: 0.25rem;
+    cursor: pointer;
+  }
+  select:invalid {
+    color: #999;
+  }
+  button:disabled {
+    background-color: #95a5a6;
+    cursor: not-allowed;
+  }
+</style>
+
+<script>
+  (() => {
+    'use strict';
+
+    // Simulated user profile data fetch (would be replaced by real API call)
+    const fetchUserProfile = () => {
+      return new Promise((resolve) => {
+        setTimeout(() => {
+          resolve({
+            email: 'user@example.com',
+            smoking: 'no',
+            music: 'pop',
+            pets: 'yes',
+          });
+        }, 300);
+      });
+    };
+
+    // Simulated profile update API call
+    const updateUserProfile = (data) => {
+      return new Promise((resolve, reject) => {
+        setTimeout(() => {
+          // Simulate validation failure if email includes "fail"
+          if (data.email.includes('fail')) {
+            reject({ message: 'Email address is invalid or already taken.' });
+          } else {
+            resolve({ success: true });
+          }
+        }, 500);
+      });
+    };
+
+    // Validation helpers
+    const validateEmail = (email) => {
+      // Simple RFC 5322 email regex approximation
+      const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      return re.test(email.trim());
+    };
+
+    // Elements
+    const emailDisplay = document.getElementById('email-display');
+    const smokingDisplay = document.getElementById('smoking-display');
+    const musicDisplay = document.getElementById('music-display');
+    const petsDisplay = document.getElementById('pets-display');
+
+    const form = document.getElementById('profile-form');
+    const emailInput = document.getElementById('email-input');
+    const smokingInputs = form.elements['smoking'];
+    const musicSelect = document.getElementById('music-select');
+    const petsInputs = form.elements['pets'];
+    const submitBtn = document.getElementById('submit-btn');
+    const formStatus = document.getElementById('form-status');
+
+    // Populate display and form fields with user data
+    const populateProfile = (profile) => {
+      emailDisplay.textContent = profile.email;
+      smokingDisplay.textContent = profile.smoking === 'yes' ? 'Yes' : 'No';
+      musicDisplay.textContent = profile.music.charAt(0).toUpperCase() + profile.music.slice(1);
+      petsDisplay.textContent = profile.pets === 'yes' ? 'Yes' : 'No';
+
+      emailInput.value = profile.email;
+
+      for (const input of smokingInputs) {
+        input.checked = input.value === profile.smoking;
+      }
+      musicSelect.value = profile.music;
+      for (const input of petsInputs) {
+        input.checked = input.value === profile.pets;
+      }
+    };
+
+    // Gather form data into an object
+    const getFormData = () => {
+      const smokingValue = [...smokingInputs].find(i => i.checked)?.value || '';
+      const petsValue = [...petsInputs].find(i => i.checked)?.value || '';
+      return {
+        email: emailInput.value.trim(),
+        smoking: smokingValue,
+        music: musicSelect.value,
+        pets: petsValue,
+      };
+    };
+
+    // Validate form inputs client-side
+    const validateForm = () => {
+      formStatus.textContent = '';
+      let valid = true;
+
+      if (!validateEmail(emailInput.value)) {
+        valid = false;
+        formStatus.textContent = 'Please enter a valid email address.';
+        emailInput.focus();
+        return false;
+      }
+
+      if (![...smokingInputs].some(i => i.checked)) {
+        valid = false;
+        formStatus.textContent = 'Please select your smoking preference.';
+        smokingInputs[0].focus();
+        return false;
+      }
+
+      if (!musicSelect.value) {
+        valid = false;
+        formStatus.textContent = 'Please select your music preference.';
+        musicSelect.focus();
+        return false;
+      }
+
+      if (![...petsInputs].some(i => i.checked)) {
+        valid = false;
+        formStatus.textContent = 'Please select your pet friendliness preference.';
+        petsInputs[0].focus();
+        return false;
+      }
+
+      return valid;
+    };
+
+    // Disable form inputs during submission
+    const setFormDisabled = (disabled) => {
+      emailInput.disabled = disabled;
+      for (const input of smokingInputs) input.disabled = disabled;
+      musicSelect.disabled = disabled;
+      for (const input of petsInputs) input.disabled = disabled;
+      submitBtn.disabled = disabled;
+    };
+
+    // Initialize page
+    const init = async () => {
+      try {
+        const profile = await fetchUserProfile();
+        populateProfile(profile);
+      } catch (err) {
+        formStatus.textContent = 'Failed to load profile data. Please try again later.';
+        console.error('Profile load error:', err);
+      }
+    };
+
+    // Handle form submission
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      formStatus.textContent = '';
+      if (!validateForm()) return;
+
+      const data = getFormData();
+      setFormDisabled(true);
+      formStatus.textContent = 'Saving changes...';
+
+      try {
+        await updateUserProfile(data);
+        populateProfile(data);
+        formStatus.style.color = '#27ae60';
+        formStatus.textContent = 'Profile updated successfully.';
+      } catch (err) {
+        formStatus.style.color = '#c0392b';
+        formStatus.textContent = err.message || 'Failed to update profile. Please try again.';
+      } finally {
+        setFormDisabled(false);
+      }
+    });
+
+    // Run initialization
+    init();
+  })();
+</script>
